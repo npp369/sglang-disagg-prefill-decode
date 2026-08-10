@@ -232,7 +232,7 @@ async def main():
     parser = argparse.ArgumentParser(description="Benchmark SGLang disaggregated P/D")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--model", default="Qwen/Qwen2.5-7B-Instruct")
+    parser.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
     parser.add_argument("--num-requests", type=int, default=30, help="Requests per scenario")
     parser.add_argument("--concurrency", type=int, default=8)
     parser.add_argument("--output-file", default=None, help="Save results to JSON file")

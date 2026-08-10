@@ -7,11 +7,12 @@
 #   2. Medium prompts (input=1024, output=512)   — document Q&A
 #   3. Long prompts   (input=2048, output=1024)  — heavy workload
 
-source .sglang/bin/activate 2>/dev/null || true
+cd "$(dirname "$0")"
+# shellcheck disable=SC1091
+source ./env.sh
 
 HOST="${1:-127.0.0.1}"
 PORT="${2:-8000}"
-MODEL="Qwen/Qwen2.5-7B-Instruct"
 RESULTS_DIR="./benchmark_results"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 

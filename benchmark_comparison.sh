@@ -8,16 +8,17 @@
 # Usage:
 #   # First, start the disaggregated setup (prefill + decode + router)
 #   # Then, start a baseline single-GPU server:
-#   #   python -m sglang.launch_server --model Qwen/Qwen2.5-7B-Instruct --port 9000
+#   #   python -m sglang.launch_server --model Qwen/Qwen2.5-3B-Instruct --port 9000
 #   # Then run:
 #   ./benchmark_comparison.sh
 
-source .sglang/bin/activate 2>/dev/null || true
+cd "$(dirname "$0")"
+# shellcheck disable=SC1091
+source ./env.sh
 
 HOST="${1:-127.0.0.1}"
 DISAGG_PORT="${2:-8000}"
 BASELINE_PORT="${3:-9000}"
-MODEL="Qwen/Qwen2.5-7B-Instruct"
 NUM_REQUESTS=30
 CONCURRENCY=8
 RESULTS_DIR="./benchmark_results"

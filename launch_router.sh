@@ -7,7 +7,9 @@
 #   ./launch_router.sh 10.0.0.5 10.0.0.6
 #   ./launch_router.sh 127.0.0.1 127.0.0.1   # single-node testing
 
-source .sglang/bin/activate 2>/dev/null || true
+cd "$(dirname "$0")"
+# shellcheck disable=SC1091
+source ./env.sh
 
 PREFILL_HOST="${1:?Usage: $0 <PREFILL_HOST> <DECODE_HOST>}"
 DECODE_HOST="${2:?Usage: $0 <PREFILL_HOST> <DECODE_HOST>}"
