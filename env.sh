@@ -47,17 +47,23 @@ mkdir -p "${HF_HOME}"
 
 export MODEL="${MODEL:-Qwen/Qwen2.5-3B-Instruct}"
 
-# Private IP of this pod. With Global Networking enabled, other pods reach this
-# one at ${RUNPOD_POD_ID}.runpod.internal (any port, no TCP mapping needed).
-export LOCAL_IP="$(hostname -I | awk '{print $1}')"
-export POD_DNS="${RUNPOD_POD_ID:-localhost}.runpod.internal"
-
 # Each pod has two NICs: eth0 (172.x, docker bridge, the default route — NOT
 # cross-pod routable) and podnet1 (10.x, RunPod's global-networking overlay,
-# the only one reachable from the other pod). NIXL/UCX auto-detects the
-# default-route interface for the actual KV-cache transfer channel, which
-# picks eth0 and hangs forever on the first real request — health checks and
-# the HTTP bootstrap handshake still work fine since the router dials the
-# right IP directly, so this doesn't surface until /generate is hit for
-# real. Pin UCX to the routable interface explicitly.
+# the only one reachable from the other pod). `hostname -I` lists eth0 first,
+# so naively taking the first address is wrong here — pull podnet1's address
+# by interface name instead.
+export LOCAL_IP="$(ip -4 -o addr show podnet1 | awk '{print $4}' | cut -d/ -f1)"
+export POD_DNS="${RUNPOD_POD_ID:-localhost}.runpod.internal"
+
+# NIXL/UCX auto-detects the default-route interface (eth0) for the actual
+# KV-cache transfer channel and hangs forever on the first real request —
+# health checks and the HTTP bootstrap handshake still work fine since the
+# router dials the right IP directly, so this doesn't surface until
+# /generate is hit for real. UCX_NET_DEVICES alone isn't sufficient: sglang
+# separately self-reports its own address via get_local_ip_by_remote() (a
+# UDP-connect-to-8.8.8.8 trick that also resolves to the default-route NIC),
+# which is what actually gets advertised to the other pod for the transfer
+# handshake. SGLANG_HOST_IP overrides that self-report; both are set so the
+# advertised address and the interface UCX actually uses agree.
 export UCX_NET_DEVICES=podnet1
+export SGLANG_HOST_IP="${LOCAL_IP}"
