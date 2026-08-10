@@ -51,3 +51,13 @@ export MODEL="${MODEL:-Qwen/Qwen2.5-3B-Instruct}"
 # one at ${RUNPOD_POD_ID}.runpod.internal (any port, no TCP mapping needed).
 export LOCAL_IP="$(hostname -I | awk '{print $1}')"
 export POD_DNS="${RUNPOD_POD_ID:-localhost}.runpod.internal"
+
+# Each pod has two NICs: eth0 (172.x, docker bridge, the default route — NOT
+# cross-pod routable) and podnet1 (10.x, RunPod's global-networking overlay,
+# the only one reachable from the other pod). NIXL/UCX auto-detects the
+# default-route interface for the actual KV-cache transfer channel, which
+# picks eth0 and hangs forever on the first real request — health checks and
+# the HTTP bootstrap handshake still work fine since the router dials the
+# right IP directly, so this doesn't surface until /generate is hit for
+# real. Pin UCX to the routable interface explicitly.
+export UCX_NET_DEVICES=podnet1
