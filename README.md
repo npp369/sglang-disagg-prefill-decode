@@ -82,20 +82,20 @@ hostname -I
 
 ## 3. Model Selection
 
-### Recommendation: **Qwen/Qwen2.5-7B-Instruct** or **meta-llama/Llama-3.1-8B-Instruct**
+### Recommendation: **Qwen/Qwen2.5-3B-Instruct** (small, to save disk space)
 
-| Criteria              | Qwen2.5-7B-Instruct     | Llama-3.1-8B-Instruct   |
+| Criteria              | Qwen2.5-3B-Instruct     | Qwen2.5-7B-Instruct     |
 |-----------------------|--------------------------|--------------------------|
-| Parameters            | 7B                       | 8B                       |
-| FP16 VRAM             | ~14GB                    | ~16GB                    |
-| Fits on 4090 (24GB)?  | Yes, comfortably         | Yes                      |
-| Context Length         | 32K                      | 128K (limited by VRAM)   |
-| Quality               | Excellent                | Excellent                |
-| HF Gated?             | No                       | Yes (need approval)      |
+| Parameters            | 3B                       | 7B                       |
+| FP16 VRAM             | ~6GB                     | ~14GB                    |
+| Fits on 4090 (24GB)?  | Yes, comfortably         | Yes, comfortably         |
+| Context Length         | 32K                      | 32K                      |
+| Quality               | Good                     | Excellent                |
+| HF Gated?             | No                       | No                       |
 
-**We use `Qwen/Qwen2.5-7B-Instruct`** in the scripts below for simplicity (no gating). You can swap to Llama if you have HF access.
+**We use `Qwen/Qwen2.5-3B-Instruct`** in the scripts below to minimize disk and download footprint on space-constrained pods.
 
-For disaggregated serving, each pod loads the **full model** independently. At ~14GB for Qwen2.5-7B in FP16, that leaves ~10GB per GPU for KV cache, which is sufficient for moderate context lengths.
+For disaggregated serving, each pod loads the **full model** independently. At ~6GB for Qwen2.5-3B in FP16, that leaves ~18GB per GPU for KV cache, which is comfortable for this experiment.
 
 ---
 
@@ -120,7 +120,7 @@ uv venv .sglang --python 3.12
 source .sglang/bin/activate
 
 # Install SGLang and dependencies
-uv pip install "sglang[all]"
+uv pip install "sglang[srt]"
 uv pip install sglang-router
 uv pip install nixl
 
@@ -147,7 +147,7 @@ echo "Activate with: source .sglang/bin/activate"
 
 source .sglang/bin/activate
 
-MODEL="Qwen/Qwen2.5-7B-Instruct"
+MODEL="Qwen/Qwen2.5-3B-Instruct"
 PORT=30000
 
 # Get this pod's IP for multi-node communication
@@ -175,7 +175,7 @@ python -m sglang.launch_server \
 
 source .sglang/bin/activate
 
-MODEL="Qwen/Qwen2.5-7B-Instruct"
+MODEL="Qwen/Qwen2.5-3B-Instruct"
 PORT=30001
 
 LOCAL_IP=$(hostname -I | awk '{print $1}')
@@ -280,7 +280,7 @@ bash launch_router.sh <PREFILL_POD_ID>.runpod.internal <DECODE_POD_ID>.runpod.in
 curl http://localhost:8000/v1/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "Qwen/Qwen2.5-7B-Instruct",
+    "model": "Qwen/Qwen2.5-3B-Instruct",
     "prompt": "Explain disaggregated inference in one paragraph.",
     "max_tokens": 150,
     "temperature": 0.7
@@ -301,7 +301,7 @@ See the scripts in this directory:
 
 ## 8. Limitations & Notes
 
-1. **TCP bandwidth between RunPod pods is ~100 Mbps** — this is the main bottleneck. KV cache transfer will add latency to TTFT compared to NVLink/RDMA setups. For a 7B model with 4K context, expect KV transfer to add 50-200ms to TTFT.
+1. **TCP bandwidth between RunPod pods is ~100 Mbps** — this is the main bottleneck. KV cache transfer will add latency to TTFT compared to NVLink/RDMA setups. For a 3B model with 4K context, expect KV transfer to add 20-100ms to TTFT.
 
 2. **No NVLink on 4090s** — This is a hardware limitation. For production P/D disaggregation, consider A100/H100 pods with NVLink or InfiniBand.
 
