@@ -1,5 +1,7 @@
 # Benchmark Results: Disaggregated P/D vs. Baseline
 
+> **Follow-up:** [RESULTS-SINGLE-NODE.md](RESULTS-SINGLE-NODE.md) reruns this same experiment on a single node with 2x RTX 4090 on the same PCIe root complex (no cross-host TCP) to test this report's own hypothesis that the interconnect was the bottleneck. Short answer: it was — the TTFT penalty from disaggregation drops 10-120x — but disaggregation still loses to a monolithic server at this model size/concurrency, for a different reason (per-request handshake/orchestration overhead, not bandwidth).
+
 **Date:** 2026-08-10
 **Model:** Qwen/Qwen2.5-3B-Instruct
 **Hardware:** 2x RunPod RTX 4090 pods (Pod 1: prefill, Pod 2: decode + router), connected via RunPod global networking (`.runpod.internal`, ~100 Mbps overlay, no NVLink/InfiniBand)
